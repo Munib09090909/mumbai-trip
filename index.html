@@ -6,36 +6,73 @@
     <title>Mumbai Trip 2026 | Smart Admin</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        :root { --bg: #0b0f1a; --card: #161c2d; --primary: #38bdf8; --success: #4ade80; --danger: #f87171; --text: #f8fafc; --accent: #818cf8; }
+        :root { --bg: #0b0f1a; --card: #161c2d; --primary: #38bdf8; --success: #4ade80; --danger: #f87171; --warn: #fbbf24; --text: #f8fafc; --accent: #818cf8; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 100px; }
         .container { max-width: 450px; margin: auto; }
         .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; transition: 0.5s; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .settings-btn { background: #1e293b; border: 1px solid #334155; color: white; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: bold; }
-        .days-box { background: linear-gradient(135deg, #1e293b, #0f172a); padding: 20px; border-radius: 20px; text-align: center; margin-bottom: 15px; border: 1px solid #334155; }
-        .stat-card { background: var(--card); padding: 20px; border-radius: 18px; text-align: center; border: 1px solid #2d3748; }
-        
-        .progress-container { width: 100%; background: #000; border-radius: 10px; height: 26px; margin-top: 15px; border: 1px solid #334155; overflow: hidden; position: relative; }
-        .progress-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); width: 0%; transition: 1s ease-in-out; }
-        .progress-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 0.8rem; font-weight: 900; color: #fff; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 10px; z-index: 5; pointer-events: none; }
-        
+        .sync-indicator { font-size: 0.68em; text-align: center; opacity: 0.6; margin-bottom: 12px; }
+
+        /* Navigation Tabs */
+        .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; background: var(--card); padding: 6px; border-radius: 16px; border: 1px solid #2d3748; }
+        .tab-btn { background: transparent; color: #94a3b8; padding: 10px 6px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; }
+        .tab-btn.active { background: var(--primary); color: #0b0f1a; }
+        .tab-section { display: none; }
+        .tab-section.active { display: block; }
+
+        .days-box { background: linear-gradient(135deg, #1e293b, #0f172a); padding: 18px; border-radius: 20px; text-align: center; margin-bottom: 15px; border: 1px solid #334155; }
+        .stat-card { background: var(--card); padding: 20px; border-radius: 18px; text-align: center; border: 1px solid #2d3748; margin-bottom: 15px; }
+        .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+        .mini-box { background: #0b0f1a; padding: 10px; border-radius: 12px; border: 1px solid #2d3748; }
+        .mini-box small { display: block; font-size: 0.68rem; opacity: 0.65; text-transform: uppercase; }
+        .mini-box b { font-size: 1.05rem; }
+
+        .progress-container { width: 100%; background: #000; border-radius: 10px; height: 26px; margin-top: 10px; border: 1px solid #334155; overflow: hidden; position: relative; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); width: 0%; transition: 0.8s ease-in-out; }
+        .progress-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 0.8rem; font-weight: 900; color: #fff; background: rgba(0,0,0,0.35); padding: 2px 8px; border-radius: 10px; z-index: 5; pointer-events: none; }
+
         .card { background: var(--card); padding: 16px; margin-bottom: 12px; border-radius: 18px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #2d3748; }
+        .info-card { background: var(--card); padding: 18px; margin-bottom: 14px; border-radius: 18px; border: 1px solid #2d3748; }
+        .info-card h3 { margin: 0 0 10px 0; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+        .badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
+        .badge-blue { background: rgba(56,189,248,0.15); color: var(--primary); }
+        .badge-green { background: rgba(74,222,128,0.15); color: var(--success); }
+        .badge-warn { background: rgba(251,191,36,0.15); color: var(--warn); }
+        .badge-red { background: rgba(248,113,113,0.15); color: var(--danger); }
+
+        .route-row { display: flex; justify-content: space-between; align-items: center; background: #0b0f1a; padding: 12px; border-radius: 12px; margin: 10px 0; border: 1px solid #2d3748; }
+        .route-point { text-align: left; }
+        .route-point.right { text-align: right; }
+        .route-code { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+        .route-time { font-size: 0.8rem; font-weight: 600; }
+        .route-date { font-size: 0.7rem; opacity: 0.65; }
+
+        .seat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+        .seat-pill { background: #0b0f1a; border: 1px solid #334155; padding: 8px 6px; border-radius: 10px; text-align: center; font-size: 0.72rem; }
+        .seat-pill b { display: block; color: var(--success); font-size: 0.8rem; margin-top: 2px; }
+
+        .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .btn-link { display: block; text-align: center; text-decoration: none; padding: 10px; border-radius: 12px; font-weight: 700; font-size: 0.85rem; }
+
         button { border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .btn-add { background: var(--primary); color: white; padding: 10px 15px; margin-left: 5px; }
-        .btn-custom { background: var(--accent); color: white; padding: 10px 15px; margin-left: 5px; }
+        .btn-add { background: var(--primary); color: #0b0f1a; padding: 10px 14px; margin-left: 5px; font-weight: 700; }
+        .btn-custom { background: var(--accent); color: white; padding: 10px 14px; margin-left: 5px; }
         .btn-history { background: #1e293b; color: white; padding: 10px 12px; border: 1px solid #334155; }
-        .btn-group { background: var(--success); color: white; width: 100%; padding: 14px; margin-bottom: 20px; }
-        .btn-share { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: #25D366; color: white; padding: 15px; font-size: 1.1em; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        .btn-group { background: var(--success); color: #0b0f1a; width: 100%; padding: 14px; margin-bottom: 16px; font-weight: 800; }
+        .btn-share { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: #25D366; color: white; padding: 14px; font-size: 1.05em; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 1000; }
         .modal-content { background: var(--card); padding: 25px; border-radius: 24px; width: 85%; max-width: 380px; border: 1px solid #334155; max-height: 85vh; overflow-y: auto; }
-        input { background: #0b0f1a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 8px; width: 100%; margin: 8px 0; box-sizing: border-box; }
-        .sync-indicator { font-size: 0.6em; text-align: center; opacity: 0.5; margin-bottom: 10px; }
+        input, select { background: #0b0f1a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 8px; width: 100%; margin: 6px 0; box-sizing: border-box; font-family: inherit; }
         hr { border: 0.5px solid #334155; margin: 15px 0; }
         .calc-box { background: #0b0f1a; padding: 15px; border-radius: 15px; border: 1px solid #334155; margin-bottom: 15px; }
         label { font-size: 0.75rem; opacity: 0.7; display: block; margin-top: 5px; }
-        
+
         .history-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.9em; }
         .history-item:last-child { border: none; }
+        .pnr-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #334155; }
+        .copy-btn { background: #1e293b; color: var(--primary); border: 1px solid #334155; padding: 5px 10px; border-radius: 8px; font-size: 0.75rem; }
     </style>
 </head>
 <body>
@@ -53,39 +90,205 @@
 
     <div class="sync-indicator" id="sync-status">Connected & Secure</div>
 
-    <div class="days-box">
-        <span style="font-size: 2.5em; font-weight: 800; color: var(--primary);" id="days-left">0</span><br>
-        <span style="opacity: 0.6; text-transform: uppercase; font-size: 0.7em;">Days Left till Christmas</span>
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('savings', this)">💰 Savings</button>
+        <button class="tab-btn" onclick="switchTab('expenses', this)">🧾 Expenses</button>
+        <button class="tab-btn" onclick="switchTab('bookings', this)">🎫 Tickets</button>
     </div>
 
-    <div class="stat-card">
-        <small style="opacity:0.6; text-transform:uppercase;">Total Group Savings</small>
-        <span id="total-val" style="display:block; font-size:2.2em; font-weight:bold; color:var(--primary);">₹0</span>
-        <div style="display: flex; justify-content: space-between; font-size: 0.7em; margin-top: 10px; opacity: 0.8;">
-            <span>Current Progress:</span>
-            <span id="target-display">Goal: ₹0</span>
+    <!-- TAB 1: SAVINGS -->
+    <div id="tab-savings" class="tab-section active">
+        <div class="days-box">
+            <span style="font-size: 2.5em; font-weight: 800; color: var(--primary);" id="days-left">0</span><br>
+            <span style="opacity: 0.65; text-transform: uppercase; font-size: 0.72em;">Days Left till Mumbai Trip (29 Dec)</span>
         </div>
-        <div class="progress-container">
-            <div class="progress-bar" id="main-progress"></div>
-            <div class="progress-text" id="percent-text">0%</div>
+
+        <div class="stat-card">
+            <small style="opacity:0.65; text-transform:uppercase;">Available Balance (Cash in Hand)</small>
+            <span id="balance-val" style="display:block; font-size:2.3em; font-weight:800; color:var(--success); margin-top:2px;">₹0</span>
+
+            <div class="mini-stats">
+                <div class="mini-box">
+                    <small>Total Collected</small>
+                    <b id="total-val" style="color:var(--primary);">₹0</b>
+                </div>
+                <div class="mini-box">
+                    <small>Total Spent</small>
+                    <b id="spent-val" style="color:var(--danger);">₹0</b>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; font-size: 0.72em; margin-top: 14px; opacity: 0.85;">
+                <span>Updated Goal (After Bookings):</span>
+                <span id="target-display" style="font-weight:700;">₹0</span>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="main-progress"></div>
+                <div class="progress-text" id="percent-text">0%</div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.68em; margin-top: 6px; opacity: 0.6;">
+                <span id="original-goal-display">Original Goal: ₹0</span>
+                <span id="remaining-to-save">Left to Save: ₹0</span>
+            </div>
         </div>
+
+        <button class="btn-group" id="group-fund-btn" style="display:none;" onclick="checkPass('found')">✨ Add Group Fund Money</button>
+
+        <div id="friend-list"></div>
+        <canvas id="chart" style="margin-top:20px; background:var(--card); border-radius:20px; padding:15px; border:1px solid #2d3748;"></canvas>
     </div>
 
-    <button class="btn-group" id="group-fund-btn" style="margin-top:20px; display:none;" onclick="checkPass('found')">✨ Add Group Fund Money</button>
-    
-    <div id="friend-list"></div>
-    <canvas id="chart" style="margin-top:20px; background:var(--card); border-radius:20px; padding:15px; border:1px solid #2d3748;"></canvas>
+    <!-- TAB 2: EXPENSES TRACKER -->
+    <div id="tab-expenses" class="tab-section">
+        <div class="stat-card">
+            <small style="opacity:0.65; text-transform:uppercase;">Total Trip Expenses</small>
+            <span id="exp-total-display" style="display:block; font-size:2.2em; font-weight:800; color:var(--danger); margin:4px 0;">₹0</span>
+            <small style="opacity:0.6;">Hotel (₹4,017) + Trains (₹1,698) + Trip Spends</small>
+        </div>
+
+        <!-- Visible button when not logged in -->
+        <button id="unlock-expense-btn" class="btn-group" style="background:var(--primary);" onclick="checkPass('expense')">➕ Add Trip Expense (Admin)</button>
+
+        <!-- Expense Form (shown when logged in) -->
+        <div id="admin-expense-form" class="info-card" style="display:none; border-color: var(--primary);">
+            <h3 style="color:var(--primary);">➕ Add Trip Expense</h3>
+            <input type="text" id="exp-title" placeholder="Expense Name (e.g. Cab, Shawarma, Ferry)">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <input type="number" id="exp-amount" placeholder="Amount (₹)">
+                <select id="exp-cat">
+                    <option value="Food">🍔 Food</option>
+                    <option value="Travel">🚕 Travel</option>
+                    <option value="Hotel">🏨 Hotel</option>
+                    <option value="Activity">🎡 Activity</option>
+                    <option value="Shopping">🛍️ Shopping</option>
+                    <option value="Other">📦 Other</option>
+                </select>
+            </div>
+            <select id="exp-by">
+                <option value="Group Fund">💰 Paid from: Group Fund</option>
+                <option value="Munib">👤 Paid by: Munib</option>
+                <option value="Ruhan">👤 Paid by: Ruhan</option>
+                <option value="Nadimoddin">👤 Paid by: Nadimoddin</option>
+            </select>
+            <button class="btn-group" style="margin:8px 0 0 0; padding:12px;" onclick="addExpense()">Save Expense</button>
+        </div>
+
+        <div id="expense-list"></div>
+    </div>
+
+    <!-- TAB 3: TICKETS & HOTEL -->
+    <div id="tab-bookings" class="tab-section">
+        <!-- Hotel Card -->
+        <div class="info-card" style="border-color: var(--warn);">
+            <h3>
+                <span>🏨 Hotel Firdous</span>
+                <span class="badge badge-warn">Paid ₹4,017</span>
+            </h3>
+            <p style="font-size:0.8rem; opacity:0.85; margin:0 0 10px 0; line-height:1.45;">
+                1, Floor-Grd, 40, Hazrat Abbas Road, Samuel Street Pala Gully, Chinchbunder, Mumbai - 400009 (Near Sandhurst Rd)
+            </p>
+            <div class="route-row">
+                <div class="route-point">
+                    <div class="route-date">CHECK-IN</div>
+                    <div class="route-time" style="color:var(--success);">30 Dec, 11:00 AM</div>
+                </div>
+                <div style="opacity:0.4;">➔</div>
+                <div class="route-point right">
+                    <div class="route-date">CHECK-OUT</div>
+                    <div class="route-time" style="color:var(--danger);">02 Jan, 10:00 AM</div>
+                </div>
+            </div>
+            <div style="font-size:0.78rem; opacity:0.8; display:flex; justify-content:space-between; margin-top:8px;">
+                <span>Conf #: <b>6168.531.278</b></span>
+                <span>PIN: <b>8694</b></span>
+                <span>3 Nights</span>
+            </div>
+            <div class="action-row">
+                <a class="btn-link" style="background:var(--primary); color:#0b0f1a;" href="https://www.google.com/maps/search/?api=1&query=18.957433,72.836233" target="_blank">📍 Google Maps</a>
+                <a class="btn-link" style="background:#1e293b; color:white; border:1px solid #334155;" href="tel:+919531446330">📞 Call Hotel</a>
+            </div>
+        </div>
+
+        <!-- Onward Train Card -->
+        <div class="info-card">
+            <h3>
+                <span>🚆 Onward Train</span>
+                <span class="badge badge-green">CNF • SL</span>
+            </h3>
+            <div style="font-size:0.8rem; opacity:0.75;">12928 • Eknr Ddr Sf Exp</div>
+            <div class="route-row">
+                <div class="route-point">
+                    <div class="route-code">BRC</div>
+                    <div class="route-time">11:05 PM</div>
+                    <div class="route-date">Tue, 29 Dec</div>
+                </div>
+                <div style="text-align:center; font-size:0.7rem; opacity:0.6;">
+                    385 km<br>━━━➔
+                </div>
+                <div class="route-point right">
+                    <div class="route-code">DDR</div>
+                    <div class="route-time">05:30 AM</div>
+                    <div class="route-date">Wed, 30 Dec</div>
+                </div>
+            </div>
+            <div class="seat-grid">
+                <div class="seat-pill">Nadimoddin<b>S3 / 78 UB</b></div>
+                <div class="seat-pill">Ruhan<b>S3 / 77 MB</b></div>
+                <div class="seat-pill">Munib<b>S3 / 75 UB</b></div>
+            </div>
+            <div class="pnr-row">
+                <span>PNR: <b>5003887738</b></span>
+                <button class="copy-btn" onclick="copyText('5003887738')">📋 Copy PNR</button>
+            </div>
+        </div>
+
+        <!-- Return Train Card -->
+        <div class="info-card">
+            <h3>
+                <span>🚆 Return Train</span>
+                <span class="badge badge-blue">CNF • SL</span>
+            </h3>
+            <div style="font-size:0.8rem; opacity:0.75;">19019 • Bdts Hw Exp</div>
+            <div class="route-row">
+                <div class="route-point">
+                    <div class="route-code">BDTS</div>
+                    <div class="route-time">12:20 AM</div>
+                    <div class="route-date">Sun, 03 Jan*</div>
+                </div>
+                <div style="text-align:center; font-size:0.7rem; opacity:0.6;">
+                    381 km<br>━━━➔
+                </div>
+                <div class="route-point right">
+                    <div class="route-code">BRC</div>
+                    <div class="route-time">06:35 AM</div>
+                    <div class="route-date">Sun, 03 Jan</div>
+                </div>
+            </div>
+            <div style="font-size:0.7rem; color:var(--warn); margin-bottom:6px;">*Reach Bandra Terminus on Saturday night (2 Jan) by 11:30 PM</div>
+            <div class="seat-grid">
+                <div class="seat-pill">Nadimoddin<b>S3 / 6 UB</b></div>
+                <div class="seat-pill">Ruhan<b>S3 / 5 MB</b></div>
+                <div class="seat-pill">Munib<b>S3 / 4 LB</b></div>
+            </div>
+            <div class="pnr-row">
+                <span>PNR: <b>8837110505</b></span>
+                <button class="copy-btn" onclick="copyText('8837110505')">📋 Copy PNR</button>
+            </div>
+        </div>
+    </div>
 </div>
 
+<!-- History Modal -->
 <div class="modal" id="historyModal">
     <div class="modal-content">
         <h3 id="history-name" style="margin-top:0; color:var(--primary);">History</h3>
-        <div id="history-content" class="calc-box" style="max-height: 400px; overflow-y: auto;">
-            </div>
-        <button class="btn-add" style="width:100%; background:var(--danger); margin-top:10px;" onclick="closeModal('historyModal')">Close</button>
+        <div id="history-content" class="calc-box" style="max-height: 400px; overflow-y: auto;"></div>
+        <button class="btn-add" style="width:100%; background:var(--danger); color:white; margin:10px 0 0 0;" onclick="closeModal('historyModal')">Close</button>
     </div>
 </div>
 
+<!-- Admin Settings Modal -->
 <div class="modal" id="settingsModal">
     <div class="modal-content">
         <h3>⚙️ Admin Panel</h3>
@@ -96,6 +299,15 @@
                 <button class="btn-add" onclick="updateDailySaving()">Update</button>
             </div>
             <p style="font-size: 0.7em; opacity: 0.6; margin: 5px 0 0 0;">Current: ₹<span id="current-daily-label">30</span>/day</p>
+        </div>
+
+        <div class="calc-box" style="border-color: var(--success);">
+            <h4 style="margin:0; color:var(--success); font-size: 0.9em;">🎯 Custom Total Goal (Optional)</h4>
+            <div style="display:flex; gap:10px; align-items:center; margin-top:10px;">
+                <input type="number" id="custom-goal-val" placeholder="Leave 0 for Auto">
+                <button class="btn-add" style="background:var(--success);" onclick="updateCustomGoal()">Set</button>
+            </div>
+            <p style="font-size: 0.68em; opacity: 0.6; margin: 5px 0 0 0;">Booked expenses (₹5,715+) auto-deduct from this goal.</p>
         </div>
 
         <div class="calc-box">
@@ -114,76 +326,96 @@
         <hr>
         <div id="manage-friends-list"></div>
         <button class="btn-add" style="width:100%; background:var(--success); margin: 10px 0;" onclick="addNewFriend()">+ Add Friend</button>
-        <button class="btn-add" style="width:100%; background:#f59e0b; margin-top: 10px;" onclick="logoutAdmin()">🔒 Lock Admin Panel</button>
-        <button class="btn-add" style="width:100%; background:var(--danger); margin-top: 10px;" onclick="closeModal('settingsModal')">Close & Sync</button>
+        <button class="btn-add" style="width:100%; background:#f59e0b; margin: 10px 0 0 0;" onclick="logoutAdmin()">🔒 Lock Admin Panel</button>
+        <button class="btn-add" style="width:100%; background:var(--danger); color:white; margin: 10px 0 0 0;" onclick="closeModal('settingsModal')">Close & Sync</button>
     </div>
 </div>
 
 <button class="btn-share" onclick="whatsappCommunityShare()">📲 Share Live Status</button>
 
 <script>
-// ⚠️ PASTE YOUR BRAND NEW GOOGLE SCRIPT URL HERE:
 const API_URL = "https://script.google.com/macros/s/AKfycbwuPoGK3aW4J1thKs-TTtodwUTgz-sH2T32turHJCcBD8-fzieDYi2d3-J0jQjyOI6l/exec";
-
-// ⚠️ CHANGE THIS PASSWORD!
-const ADMIN_PASS = "1234"; 
+const ADMIN_PASS = "1234";
 
 const START = new Date("March 24, 2026");
-const CHRISTMAS = new Date("December 25, 2026"); 
-const RATE_CHANGE_DATE = new Date("July 17, 2026"); 
+const SAVING_END = new Date("December 25, 2026");
+const TRIP_DATE = new Date("December 29, 2026");
+const RATE_CHANGE_DATE = new Date("July 17, 2026");
 
-let data = { friends: [], groupExtra: 0, dailyGoal: 30, history: [] };
+const DEFAULT_EXPENSES = [
+    { id: 101, title: "Hotel Firdous (3 Nights)", category: "Hotel", amount: 4017, date: "20 Nov", paidBy: "Group Fund", alreadyDeducted: true },
+    { id: 102, title: "Train Tickets (Both Ways)", category: "Travel", amount: 1698, date: "20 Nov", paidBy: "Group Fund", alreadyDeducted: true }
+];
+
+let data = { friends: [], groupExtra: 0, dailyGoal: 30, history: [], expenses: [...DEFAULT_EXPENSES], customGoal: 0 };
 let isAdmin = localStorage.getItem('isMumbaiAdmin') === 'true';
+
+function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    btn.classList.add('active');
+}
+
+function copyText(txt) {
+    navigator.clipboard.writeText(txt).then(() => alert("PNR Copied: " + txt));
+}
 
 async function loadFromCloud() {
     try {
         const response = await fetch(API_URL);
         const textData = await response.text();
-        
+
         if (textData) {
             const cloudData = JSON.parse(textData);
             if (cloudData.friends) {
                 data = cloudData;
-                data.dailyGoal = 30; // SAFEGUARD
-                if(!data.history) data.history = [];
-                data.friends.forEach(f => { if(!f.history) f.history = []; });
+                if (!data.dailyGoal) data.dailyGoal = 30;
+                if (!data.history) data.history = [];
+                if (!Array.isArray(data.expenses)) {
+                    data.expenses = [...DEFAULT_EXPENSES];
+                    saveToCloud();
+                } else {
+                    data.expenses.forEach(e => {
+                        if (e.id === 101 || e.id === 102) e.alreadyDeducted = true;
+                    });
+                }
+                if (!data.customGoal) data.customGoal = 0;
+                data.friends.forEach(f => { if (!f.history) f.history = []; });
             }
         }
         document.getElementById('loader').style.display = 'none';
         render();
-    } catch (e) { 
+    } catch (e) {
         console.error("Load failed:", e);
-        document.getElementById('loader').style.display = 'none'; 
-        render(); 
+        document.getElementById('loader').style.display = 'none';
+        render();
     }
 }
 
 async function saveToCloud() {
     document.getElementById('sync-status').innerText = "☁️ Updating Cloud...";
     try {
-        // Simple, clean fetch request (works perfectly with the updated Google Script)
-        await fetch(API_URL, { 
+        await fetch(API_URL, {
             method: 'POST',
             body: JSON.stringify(data)
         });
         document.getElementById('sync-status').innerText = "✅ Live & Secure";
     } catch (error) {
         console.error("Save failed:", error);
-        // Google Apps Script redirects on POST, so standard fetch might throw a DOM error
-        // even though it succeeds. We mark it secure as long as the request fired.
         document.getElementById('sync-status').innerText = "✅ Live & Secure";
     }
 }
 
 function checkPass(action, index = null) {
     if (isAdmin) { executeAction(action, index); return; }
-    
+
     const p = prompt("Admin Password Required:");
-    if (p === ADMIN_PASS) { 
-        isAdmin = true; 
-        localStorage.setItem('isMumbaiAdmin', 'true'); 
-        render(); 
-        executeAction(action, index); 
+    if (p === ADMIN_PASS) {
+        isAdmin = true;
+        localStorage.setItem('isMumbaiAdmin', 'true');
+        render();
+        executeAction(action, index);
     } else if (p !== null) {
         alert("Incorrect Password! Access Denied.");
     }
@@ -193,10 +425,14 @@ function executeAction(action, index) {
     if (action === 'add') addMoney(index, data.dailyGoal);
     if (action === 'custom') customAdd(index);
     if (action === 'found') addFound();
+    if (action === 'expense') {
+        document.getElementById('exp-title').focus();
+    }
     if (action === 'settings') {
         openModal('settingsModal');
         document.getElementById('current-daily-label').innerText = data.dailyGoal;
         document.getElementById('new-daily-val').value = data.dailyGoal;
+        document.getElementById('custom-goal-val').value = data.customGoal || '';
         document.getElementById('calc-start-date').valueAsDate = new Date();
     }
 }
@@ -213,7 +449,7 @@ function showHistory(i) {
     const friend = data.friends[i];
     document.getElementById('history-name').innerText = friend.name + "'s History";
     let hContent = "";
-    if(!friend.history || friend.history.length === 0) {
+    if (!friend.history || friend.history.length === 0) {
         hContent = "<p style='opacity:0.5; text-align:center;'>No history found.</p>";
     } else {
         [...friend.history].reverse().forEach(item => {
@@ -229,7 +465,7 @@ function showHistory(i) {
 
 function updateDailySaving() {
     const val = Number(document.getElementById('new-daily-val').value);
-    if(val > 0) {
+    if (val > 0) {
         data.dailyGoal = val;
         document.getElementById('current-daily-label').innerText = val;
         alert("Daily Saving updated to ₹" + val);
@@ -238,14 +474,47 @@ function updateDailySaving() {
     }
 }
 
+function updateCustomGoal() {
+    const val = Number(document.getElementById('custom-goal-val').value);
+    data.customGoal = val > 0 ? val : 0;
+    alert(data.customGoal > 0 ? "Total Goal set to ₹" + data.customGoal : "Goal reset to Auto-Calculate");
+    render();
+    saveToCloud();
+}
+
+function addExpense() {
+    const title = document.getElementById('exp-title').value.trim();
+    const amount = Number(document.getElementById('exp-amount').value);
+    const category = document.getElementById('exp-cat').value;
+    const paidBy = document.getElementById('exp-by').value;
+    if (!title || !amount || amount <= 0) { alert("Enter a valid expense title and amount."); return; }
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    data.expenses.push({ id: Date.now(), title, category, amount, date: dateStr, paidBy, alreadyDeducted: false });
+
+    document.getElementById('exp-title').value = '';
+    document.getElementById('exp-amount').value = '';
+    render();
+    saveToCloud();
+}
+
+function removeExpense(idx) {
+    if (confirm("Delete this expense?")) {
+        data.expenses.splice(idx, 1);
+        render();
+        saveToCloud();
+    }
+}
+
 function calculateOnly() {
     const daily = Number(document.getElementById('calc-daily').value);
     const selectedDate = new Date(document.getElementById('calc-start-date').value);
-    if(!daily || isNaN(selectedDate.getTime())) { alert("Please enter a valid amount and date."); return; }
-    const totalDays = getDays(selectedDate, CHRISTMAS);
+    if (!daily || isNaN(selectedDate.getTime())) { alert("Please enter a valid amount and date."); return; }
+    const totalDays = getDays(selectedDate, SAVING_END);
     const perPerson = totalDays * daily;
-    const groupCount = Math.max(data.friends.length, 4);
-    
+    const groupCount = Math.max(data.friends.length, 3);
+
     document.getElementById('res-days').innerText = totalDays;
     document.getElementById('res-p').innerText = "₹" + perPerson.toLocaleString();
     document.getElementById('res-g').innerText = "₹" + (perPerson * groupCount).toLocaleString();
@@ -255,19 +524,19 @@ function calculateOnly() {
 function getExpectedAmount(targetDate) {
     let expected = 0;
     let cur = new Date(START);
-    cur.setHours(0,0,0,0);
-    
+    cur.setHours(0, 0, 0, 0);
+
     let end = new Date(targetDate);
-    end.setHours(0,0,0,0);
-    
+    end.setHours(0, 0, 0, 0);
+
     let rateChange = new Date(RATE_CHANGE_DATE);
-    rateChange.setHours(0,0,0,0);
+    rateChange.setHours(0, 0, 0, 0);
 
     while (cur <= end) {
         if (cur < rateChange) {
-            if (cur.getDay() !== 0) expected += 20; 
+            if (cur.getDay() !== 0) expected += 20;
         } else {
-            expected += 30; 
+            expected += 30;
         }
         cur.setDate(cur.getDate() + 1);
     }
@@ -279,32 +548,53 @@ function render() {
     document.getElementById('admin-btn').style.background = isAdmin ? '#38bdf8' : '#1e293b';
     document.getElementById('admin-btn').style.color = isAdmin ? '#0b0f1a' : 'white';
     document.getElementById('group-fund-btn').style.display = isAdmin ? 'block' : 'none';
+    document.getElementById('admin-expense-form').style.display = isAdmin ? 'block' : 'none';
+    document.getElementById('unlock-expense-btn').style.display = isAdmin ? 'none' : 'block';
 
     const today = new Date();
     const activeDate = today > START ? today : START;
-    
-    const expectedPerPerson = getExpectedAmount(activeDate);
-    
-    const finalExpectedPerPerson = getExpectedAmount(CHRISTMAS);
-    const numFriends = data.friends.length > 0 ? data.friends.length : 4; 
-    const dynamicTargetGoal = finalExpectedPerPerson * numFriends;
-    
-    const totalSaved = data.friends.reduce((s,f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
-    
-    document.getElementById('days-left').innerText = getDays(activeDate, CHRISTMAS);
-    document.getElementById('total-val').innerText = "₹" + totalSaved.toLocaleString();
-    document.getElementById('target-display').innerText = "Goal: ₹" + dynamicTargetGoal.toLocaleString();
+    const savingCheckDate = activeDate > SAVING_END ? SAVING_END : activeDate;
 
-    const percent = Math.floor(Math.min((totalSaved / dynamicTargetGoal) * 100, 100));
+    const expectedPerPerson = getExpectedAmount(savingCheckDate);
+    const finalExpectedPerPerson = getExpectedAmount(SAVING_END);
+    const numFriends = data.friends.length > 0 ? data.friends.length : 3;
+
+    const originalGoal = data.customGoal > 0 ? data.customGoal : (finalExpectedPerPerson * numFriends);
+    const currentPool = data.friends.reduce((s, f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
+
+    const preDeductedSpent = (data.expenses || []).filter(e => e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const newTripSpent = (data.expenses || []).filter(e => !e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalSpent = preDeductedSpent + newTripSpent;
+
+    const totalCollectedAllTime = currentPool + preDeductedSpent;
+    const availableBalance = currentPool - newTripSpent;
+    const updatedGoal = Math.max(originalGoal - preDeductedSpent, 0);
+    const remainingToSave = Math.max(updatedGoal - currentPool, 0);
+
+    const daysLeft = today <= TRIP_DATE ? getDays(today, TRIP_DATE) - 1 : 0;
+    document.getElementById('days-left').innerText = daysLeft;
+
+    document.getElementById('balance-val').innerText = "₹" + availableBalance.toLocaleString();
+    document.getElementById('balance-val').style.color = availableBalance >= 0 ? 'var(--success)' : 'var(--danger)';
+    document.getElementById('total-val').innerText = "₹" + totalCollectedAllTime.toLocaleString();
+    document.getElementById('spent-val').innerText = "₹" + totalSpent.toLocaleString();
+    document.getElementById('target-display').innerText = "₹" + updatedGoal.toLocaleString();
+    document.getElementById('original-goal-display').innerText = "Original Goal: ₹" + originalGoal.toLocaleString();
+    document.getElementById('remaining-to-save').innerText = "Left to Save: ₹" + remainingToSave.toLocaleString();
+
+    const percent = updatedGoal > 0
+        ? Math.floor(Math.max(0, Math.min((availableBalance / updatedGoal) * 100, 100)))
+        : (availableBalance >= 0 ? 100 : 0);
     document.getElementById('main-progress').style.width = percent + "%";
     document.getElementById('percent-text').innerText = percent + "%";
 
+    // Render Friends
     let html = "";
     data.friends.forEach((f, i) => {
         const friendPaid = Number(f.paid || 0);
         const diff = friendPaid - expectedPerPerson;
         const color = diff < 0 ? 'var(--danger)' : 'var(--success)';
-        
+
         let adminActionButtons = isAdmin ? `
             <button class="btn-add" onclick="checkPass('add', ${i})">+₹${data.dailyGoal}</button>
             <button class="btn-custom" onclick="checkPass('custom', ${i})">➕</button>
@@ -313,7 +603,7 @@ function render() {
         html += `<div class="card">
             <div>
                 <b>${f.name}</b><br>
-                ₹${friendPaid} <span style="font-size:0.7em; color:${color}">${diff < 0 ? 'Owes: ₹'+Math.abs(diff) : 'Extra: ₹'+diff}</span>
+                ₹${friendPaid.toLocaleString()} <span style="font-size:0.7em; color:${color}">${diff < 0 ? 'Owes: ₹' + Math.abs(diff) : 'Extra: ₹' + diff}</span>
             </div>
             <div style="display:flex; align-items:center;">
                 <button class="btn-history" onclick="showHistory(${i})">📅</button>
@@ -323,6 +613,33 @@ function render() {
     });
     document.getElementById('friend-list').innerHTML = html;
 
+    // Render Expenses
+    document.getElementById('exp-total-display').innerText = "₹" + totalSpent.toLocaleString();
+    let eHtml = "";
+    if (!data.expenses || data.expenses.length === 0) {
+        eHtml = "<p style='text-align:center; opacity:0.5;'>No expenses logged yet.</p>";
+    } else {
+        [...data.expenses].reverse().forEach((exp, revIdx) => {
+            const origIdx = data.expenses.length - 1 - revIdx;
+            const delBtn = isAdmin ? `<button onclick="removeExpense(${origIdx})" style="background:var(--danger); color:white; padding:6px 10px; margin-left:8px;">×</button>` : '';
+            const tag = exp.alreadyDeducted ? `<span class="badge badge-warn" style="margin-left:4px;">Pre-Paid</span>` : '';
+            const payer = exp.paidBy ? ` • ${exp.paidBy}` : '';
+            eHtml += `<div class="card">
+                <div>
+                    <b>${exp.title}</b><br>
+                    <span class="badge badge-blue" style="margin-right:4px;">${exp.category}</span>${tag}
+                    <span style="font-size:0.72em; opacity:0.6; margin-left:4px;">${exp.date}${payer}</span>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <b style="color:var(--danger); font-size:1.05em;">-₹${Number(exp.amount).toLocaleString()}</b>
+                    ${delBtn}
+                </div>
+            </div>`;
+        });
+    }
+    document.getElementById('expense-list').innerHTML = eHtml;
+
+    // Render Admin Manage Friends
     let mHtml = "";
     data.friends.forEach((f, i) => {
         mHtml += `<div style="display:grid; grid-template-columns: 1fr 1fr 40px; gap:5px; margin-bottom:10px;">
@@ -337,12 +654,12 @@ function render() {
 
 function getDays(from, to) {
     let count = 0, cur = new Date(from);
-    cur.setHours(0,0,0,0);
+    cur.setHours(0, 0, 0, 0);
     let target = new Date(to);
-    target.setHours(0,0,0,0);
-    while (cur <= target) { 
-        count++; 
-        cur.setDate(cur.getDate() + 1); 
+    target.setHours(0, 0, 0, 0);
+    while (cur <= target) {
+        count++;
+        cur.setDate(cur.getDate() + 1);
     }
     return count;
 }
@@ -350,22 +667,22 @@ function getDays(from, to) {
 async function addMoney(i, amt) {
     const friend = data.friends[i];
     friend.paid = Number(friend.paid || 0) + Number(amt);
-    if(!friend.history) friend.history = [];
-    
+    if (!friend.history) friend.history = [];
+
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
     friend.history.push({ date: dateStr, amount: Number(amt) });
-    
+
     render();
     saveToCloud();
 }
 
-function customAdd(i) { let v = prompt("Enter Amount to Add:"); if(v && !isNaN(v)) addMoney(i, v); }
-function addFound() { let a = prompt("Found Amount?"); if(a && !isNaN(a)){ data.groupExtra = Number(data.groupExtra || 0) + Number(a); render(); saveToCloud(); } }
+function customAdd(i) { let v = prompt("Enter Amount to Add:"); if (v && !isNaN(v)) addMoney(i, v); }
+function addFound() { let a = prompt("Found Amount?"); if (a && !isNaN(a)) { data.groupExtra = Number(data.groupExtra || 0) + Number(a); render(); saveToCloud(); } }
 
-function edit(i, f, v) { if(f==='paid') data.friends[i].paid = Number(v); else data.friends[i].name = v; render(); saveToCloud(); }
-function addNewFriend() { data.friends.push({name: "New", paid: 0, history: []}); render(); saveToCloud(); }
-function remove(i) { if(confirm("Remove?")) { data.friends.splice(i, 1); render(); saveToCloud(); } }
+function edit(i, f, v) { if (f === 'paid') data.friends[i].paid = Number(v); else data.friends[i].name = v; render(); saveToCloud(); }
+function addNewFriend() { data.friends.push({ name: "New", paid: 0, history: [] }); render(); saveToCloud(); }
+function remove(i) { if (confirm("Remove?")) { data.friends.splice(i, 1); render(); saveToCloud(); } }
 
 function openModal(id) { document.getElementById(id).style.display = 'flex'; }
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
@@ -373,26 +690,38 @@ function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 function whatsappCommunityShare() {
     const today = new Date();
     const activeDate = today > START ? today : START;
-    const daysLeft = getDays(activeDate, CHRISTMAS);
-    
-    const expectedPerPerson = getExpectedAmount(activeDate);
-    const totalSaved = data.friends.reduce((s,f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
+    const savingCheckDate = activeDate > SAVING_END ? SAVING_END : activeDate;
+    const daysLeft = today <= TRIP_DATE ? getDays(today, TRIP_DATE) - 1 : 0;
 
-    let text = `🚢 *LIVE MUMBAI TRIP UPDATE*\n📅 Days Left: ${daysLeft}\n---------------------------\n`;
+    const expectedPerPerson = getExpectedAmount(savingCheckDate);
+    const currentPool = data.friends.reduce((s, f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
+    const preDeductedSpent = (data.expenses || []).filter(e => e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const newTripSpent = (data.expenses || []).filter(e => !e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const totalSpent = preDeductedSpent + newTripSpent;
+    const balance = currentPool - newTripSpent;
+
+    let text = `🚢 *LIVE MUMBAI TRIP UPDATE*\n📅 Days Left (29 Dec): ${daysLeft}\n---------------------------\n`;
     data.friends.forEach(f => {
         const friendPaid = Number(f.paid || 0);
         const diff = friendPaid - expectedPerPerson;
-        let statusText = diff < 0 ? `(Owes(-) : ₹${Math.abs(diff)})` : diff > 0 ? `(Extra(+): ₹${diff} 🔥)` : `(On Track ✅)`;
+        let statusText = diff < 0 ? `(Owes: ₹${Math.abs(diff)})` : diff > 0 ? `(Extra: ₹${diff} 🔥)` : `(On Track ✅)`;
         text += `👤 *${f.name}*: ₹${friendPaid} ${statusText}\n`;
     });
-    text += `---------------------------\n💰 *Total Group Savings: ₹${totalSaved}*`;
+    text += `---------------------------\n💰 *Total Collected:* ₹${currentPool + preDeductedSpent}\n🧾 *Total Spent:* ₹${totalSpent}\n💵 *Cash in Hand:* ₹${balance}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
 }
 
 function drawChart() {
     const ctx = document.getElementById('chart').getContext('2d');
     if (window.mChart) window.mChart.destroy();
-    window.mChart = new Chart(ctx, { type: 'bar', data: { labels: data.friends.map(f=>f.name), datasets: [{ data: data.friends.map(f=>Number(f.paid || 0)), backgroundColor: '#38bdf8' }] }, options: { plugins: { legend: { display: false } } } });
+    window.mChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.friends.map(f => f.name),
+            datasets: [{ data: data.friends.map(f => Number(f.paid || 0)), backgroundColor: '#38bdf8', borderRadius: 6 }]
+        },
+        options: { plugins: { legend: { display: false } } }
+    });
 }
 
 loadFromCloud();
