@@ -6,17 +6,44 @@ function popup(title,s){modal.innerHTML='<div class=between><h2>'+title+'</h2>'+
 function theme(){document.body.classList.toggle('dark',localStorage.theme==='dark');$('theme').innerHTML=I(localStorage.theme==='dark'?'sun':'moon');icons()}
 $('theme').onclick=()=>{localStorage.theme=localStorage.theme==='dark'?'light':'dark';theme()}
 $('lang').value=language;$('lang').onchange=e=>{localStorage.lang=language=+e.target.value;go(0)}
-$('info').onclick=()=>popup('Travel data','<p>All times are IST. Community timetables, not live vehicle data. Moving trains interpolate station times. Frequency services and intermediate times are approximate. Check holiday changes, last trains, platforms and exits at the station.</p><a href="https://github.com/reclaimchennai/India_GTFS/tree/main/maharashtra/mumbai" target=_blank>India GTFS · Mumbai feeds</a><p>Metro · Reclaim City, Dec 7 2026 – Dec 7 2027<br>Local · TracksideTransport, Nov 28 2026 – May 31 2027<br>BEST · BLRTransit, Aug 19 2026 – Feb 15 2027</p><p>Fares use individual tickets per leg, second class on ordinary locals. Bus and taxi prices unavailable. Walks use straight-line distance × 1.28 at 75 m/min. Map segments are schematic. Check pedestrian access in Maps.</p><a href="https://github.com/Pandya-Productions/farepath-data" target=_blank>FarePath places · © OpenStreetMap contributors</a><a href="ODbL.txt">ODbL licence</a><a download href="places.js">Places database</a><a download href="data.js">Transit database</a><p>GPS stays on your device. Street maps load from OpenStreetMap when online. External directions send endpoints to Google Maps when opened. Keep the page open for alerts. Underground GPS may fail.</p>')
+$('info').onclick=()=>popup('Travel data','<p>All times are IST. Community timetables, not live vehicle data. Moving trains interpolate station times. Frequency services and intermediate times are approximate. Check holiday changes, last trains, platforms and exits at the station.</p><a href="https://github.com/reclaimchennai/India_GTFS/tree/main/maharashtra/mumbai" target=_blank>India GTFS · Mumbai feeds</a><p>Metro · Reclaim City, Dec 7 2026 – Dec 7 2027<br>Local · TracksideTransport, Nov 28 2026 – May 31 2027<br>BEST · BLRTransit, Aug 19 2026 – Feb 15 2027</p><p>Fares use individual tickets per leg, second class on ordinary locals. Bus and taxi prices unavailable. Walks use straight-line distance × 1.28 at 75 m/min. Map segments are schematic. Check pedestrian access in Maps.</p><a href="https://github.com/Pandya-Productions/farepath-data" target=_blank>FarePath places · © OpenStreetMap contributors</a><a href="ODbL.txt">ODbL licence</a><a download href="places.js">Places database</a><a download href="data.js">Transit database</a><p>GPS stays on your device. Street tiles load from OpenStreetMap or CARTO.</p><button class=primary onclick="modal.close();mapSettings()">Street map settings</button><p> External directions send endpoints to Google Maps when opened. Keep the page open for alerts. Underground GPS may fail.</p>')
 const map=L.map('map',{preferCanvas:true,zoomControl:false,attributionControl:false}).setView([18.971,72.83],13),lines=L.layerGroup().addTo(map),pins=L.layerGroup().addTo(map),vehicles=L.layerGroup().addTo(map)
 L.control.attribution({prefix:false}).addTo(map)
-let loaded=false
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'<a style="display:inline;font-size:11px" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}).on('tileload',()=>loaded=true).on('tileerror',()=>{if(!loaded)$('status').textContent='Street tiles unavailable · schematic view'}).addTo(map)
+let streets,providerName,loadTimer
+const storageName='metromate.carto.v1'
+function mapSettings(){
+popup('Street map','<p>Current map · <b>'+providerName+'</b></p><p>Use CARTO Voyager on this browser. Your key is stored on this device for this website and sent to CARTO with map requests. Other pages on this same origin can access browser storage.</p><label for="cartokey">CARTO Basemaps key</label><input type="password" id="cartokey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cb1_…" style="background:var(--soft);padding:13px;width:100%;border-radius:10px;margin:10px 0"><p class=note role=status id=mapmsg></p>'+btn('check','Use CARTO','saveCarto()','primary')+btn('map',localStorage.getItem(storageName)?'Remove key and use OpenStreetMap':'Use OpenStreetMap','resetMap()')+'<small>For this site, restrict your key to munib09090909.github.io in the CARTO dashboard.</small>')
+$('cartokey').onkeydown=e=>{if(e.key==='Enter')saveCarto()}
+}
+function resetMap(){localStorage.removeItem(storageName);basemap('');modal.close();toast('OpenStreetMap selected')}
+function saveCarto(){
+let k=$('cartokey').value.trim()
+if(!/^cb1_[A-Za-z0-9_-]{10,150}$/.test(k)){$('mapmsg').textContent='Paste the key starting with cb1_, not the tile URL.';return}
+localStorage.setItem(storageName,k);$('cartokey').value='';modal.close();basemap(k);toast('Loading CARTO Voyager…')
+}
+function basemap(k){
+clearTimeout(loadTimer)
+if(streets)map.removeLayer(streets)
+providerName=k?'CARTO Voyager':'OpenStreetMap'
+let osm='<a style="display:inline;font-size:11px" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'
+let url=k?'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key='+encodeURIComponent(k):'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+let layer=streets=L.tileLayer(url,{maxZoom:19,attribution:osm+(k?' · <a style="display:inline;font-size:11px" href="https://carto.com/attributions">© CARTO</a>':'')})
+let ok=false,errors=0
+function fail(){
+if(streets!==layer||ok)return
+if(k){basemap('');toast('CARTO unavailable. Using OpenStreetMap. Check your key or domain restrictions.')}
+else $('status').textContent='Street tiles unavailable · schematic view'
+}
+loadTimer=setTimeout(fail,15000)
+layer.on('tileload',()=>{if(layer!==streets)return;ok=true;clearTimeout(loadTimer);if($('status').textContent.includes('unavailable'))$('status').textContent='Tap a station for departures'}).on('tileerror',()=>{if(++errors>=3)fail()}).addTo(map)
+}
+basemap(localStorage.getItem(storageName)||'')
 function mark(p,n,c){return L.marker(pt(p),{icon:L.divIcon({className:'',html:'<div class=pin style="--c:'+c+'">'+I(n)+'</div>',iconAnchor:[18,40],iconSize:[36,40]}),zIndexOffset:1000}).addTo(pins).bindTooltip(label(p),{permanent:true,direction:'right',offset:[16,-23]})}
 function focus(){pins.clearLayers();mark(A,'house','#00766c');mark(B,'map-pin','#ec6246');map.fitBounds([pt(A),pt(B)],{paddingTopLeft:[55,100],paddingBottomRight:[130,90],maxZoom:14});icons()}
 function toggle(){document.body.classList.toggle('mapping');$('toggle').innerHTML=document.body.classList.contains('mapping')?I('list')+' Details':I('map')+' Map';map.invalidateSize();icons()}
 function hideMap(){if(document.body.classList.contains('mapping'))toggle()}
 $('toggle').onclick=toggle;$('toggle').innerHTML=I('map')+' Map'
-$('controls').innerHTML=btn('locate-fixed','','gps(2)')+btn('scan','','fit()')+btn('plus','','map.zoomIn()')+btn('minus','','map.zoomOut()')
+$('controls').innerHTML=btn('key-round','','mapSettings()')+btn('locate-fixed','','gps(2)')+btn('scan','','fit()')+btn('plus','','map.zoomIn()')+btn('minus','','map.zoomOut()')
 function fit(){map.fitBounds(metro.map(i=>pt(S[i])),{padding:[45,55]})}
 function draw(n){
 network=n;lines.clearLayers();vehicles.clearLayers()
@@ -37,7 +64,7 @@ m.bindTooltip(label(S[i]),{permanent:map.getZoom()>=14||map.getZoom()>=12&&n===0
 }
 if(n===3)animate();icons()
 }
-for(let [j,el] of [...$('controls').children].entries())el.setAttribute('aria-label',['Find me','Fit network','Zoom in','Zoom out'][j]);let moving=[]
+for(let [j,el] of [...$('controls').children].entries())el.setAttribute('aria-label',['Street map settings','Find me','Fit network','Zoom in','Zoom out'][j]);let moving=[]
 function animate(){
 if(network!==3)return
 vehicles.clearLayers();moving=[]
