@@ -165,6 +165,7 @@
                     <option value="Other">📦 Other</option>
                 </select>
             </div>
+            <p style="font-size:0.85em">Expenses are split equally among all members, whoever pays.</p>
             <select id="exp-by">
                 <option value="Group Fund">💰 Paid from: Group Fund</option>
                 <option value="Munib">👤 Paid by: Munib</option>
@@ -543,6 +544,29 @@ function getExpectedAmount(targetDate) {
     return expected;
 }
 
+// Derive balances from deposits on every render. Never write shares back to paid.
+function tripBalances() {
+    const paise = value => Math.round(Number(value || 0) * 100);
+    let prepaid = 0, spent = 0;
+    for (const expense of data.expenses || []) {
+        if (expense.alreadyDeducted) prepaid += paise(expense.amount);
+        else spent += paise(expense.amount);
+    }
+    const count = data.friends.length;
+    const deposits = data.friends.map(f => paise(f.paid));
+    const pool = deposits.reduce((sum, value) => sum + value, paise(data.groupExtra));
+    // Assign any indivisible paise in list order so the shares add up exactly.
+    const members = deposits.map((deposit, i) => {
+        const share = Math.floor(spent / count) + (i < spent % count ? 1 : 0);
+        return { share: share / 100, remaining: (deposit - share) / 100 };
+    });
+    return {
+        members, currentPool: pool / 100, preDeductedSpent: prepaid / 100,
+        totalSpent: (prepaid + spent) / 100, totalCollectedAllTime: (pool + prepaid) / 100,
+        availableBalance: (pool - spent) / 100
+    };
+}
+
 function render() {
     document.getElementById('admin-btn').innerText = isAdmin ? '⚙️ Admin Settings' : '🔒 Admin Login';
     document.getElementById('admin-btn').style.background = isAdmin ? '#38bdf8' : '#1e293b';
@@ -560,14 +584,7 @@ function render() {
     const numFriends = data.friends.length > 0 ? data.friends.length : 3;
 
     const originalGoal = data.customGoal > 0 ? data.customGoal : (finalExpectedPerPerson * numFriends);
-    const currentPool = data.friends.reduce((s, f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
-
-    const preDeductedSpent = (data.expenses || []).filter(e => e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
-    const newTripSpent = (data.expenses || []).filter(e => !e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
-    const totalSpent = preDeductedSpent + newTripSpent;
-
-    const totalCollectedAllTime = currentPool + preDeductedSpent;
-    const availableBalance = currentPool - newTripSpent;
+    const { members, currentPool, preDeductedSpent, totalSpent, totalCollectedAllTime, availableBalance } = tripBalances();
     const updatedGoal = Math.max(originalGoal - preDeductedSpent, 0);
     const remainingToSave = Math.max(updatedGoal - currentPool, 0);
 
@@ -603,7 +620,9 @@ function render() {
         html += `<div class="card">
             <div>
                 <b>${f.name}</b><br>
-                ₹${friendPaid.toLocaleString()} <span style="font-size:0.7em; color:${color}">${diff < 0 ? 'Owes: ₹' + Math.abs(diff) : 'Extra: ₹' + diff}</span>
+                <strong>₹${members[i].remaining.toLocaleString()} left</strong><br>
+                <small style="opacity:0.8">Before split ₹${friendPaid.toLocaleString()}<br>Expense share −₹${members[i].share.toLocaleString()}</small><br>
+                <span style="font-size:0.7em; color:${color}">Savings ${diff < 0 ? 'due: ₹' + Math.abs(diff) : 'extra: ₹' + diff}</span>
             </div>
             <div style="display:flex; align-items:center;">
                 <button class="btn-history" onclick="showHistory(${i})">📅</button>
@@ -649,7 +668,7 @@ function render() {
         </div>`;
     });
     document.getElementById('manage-friends-list').innerHTML = mHtml;
-    drawChart();
+    drawChart(members);
 }
 
 function getDays(from, to) {
@@ -694,31 +713,27 @@ function whatsappCommunityShare() {
     const daysLeft = today <= TRIP_DATE ? getDays(today, TRIP_DATE) - 1 : 0;
 
     const expectedPerPerson = getExpectedAmount(savingCheckDate);
-    const currentPool = data.friends.reduce((s, f) => s + Number(f.paid || 0), 0) + Number(data.groupExtra || 0);
-    const preDeductedSpent = (data.expenses || []).filter(e => e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
-    const newTripSpent = (data.expenses || []).filter(e => !e.alreadyDeducted).reduce((s, e) => s + Number(e.amount || 0), 0);
-    const totalSpent = preDeductedSpent + newTripSpent;
-    const balance = currentPool - newTripSpent;
+    const { members, totalCollectedAllTime, totalSpent, availableBalance: balance } = tripBalances();
 
     let text = `🚢 *LIVE MUMBAI TRIP UPDATE*\n📅 Days Left (29 Dec): ${daysLeft}\n---------------------------\n`;
-    data.friends.forEach(f => {
+    data.friends.forEach((f, i) => {
         const friendPaid = Number(f.paid || 0);
         const diff = friendPaid - expectedPerPerson;
         let statusText = diff < 0 ? `(Owes: ₹${Math.abs(diff)})` : diff > 0 ? `(Extra: ₹${diff} 🔥)` : `(On Track ✅)`;
-        text += `👤 *${f.name}*: ₹${friendPaid} ${statusText}\n`;
+        text += `👤 *${f.name}*: ₹${members[i].remaining} left (share ₹${members[i].share}) • Savings ${statusText}\n`;
     });
-    text += `---------------------------\n💰 *Total Collected:* ₹${currentPool + preDeductedSpent}\n🧾 *Total Spent:* ₹${totalSpent}\n💵 *Cash in Hand:* ₹${balance}`;
+    text += `---------------------------\n💰 *Total Collected:* ₹${totalCollectedAllTime}\n🧾 *Total Spent:* ₹${totalSpent}\n💵 *Cash in Hand:* ₹${balance}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
 }
 
-function drawChart() {
+function drawChart(members) {
     const ctx = document.getElementById('chart').getContext('2d');
     if (window.mChart) window.mChart.destroy();
     window.mChart = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: data.friends.map(f => f.name),
-            datasets: [{ data: data.friends.map(f => Number(f.paid || 0)), backgroundColor: '#38bdf8', borderRadius: 6 }]
+            datasets: [{ label: "Balance left (₹)", data: members.map(m => m.remaining), backgroundColor: '#38bdf8', borderRadius: 6 }]
         },
         options: { plugins: { legend: { display: false } } }
     });
